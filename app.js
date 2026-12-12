@@ -45,8 +45,8 @@ function defaultState() {
       calMe: 2000, calPartner: 1800,
       weddingDate: '', savingsTarget: 0,
     },
-    weights: [], meals: [], activities: [], budget: [], savings: [],
-    tasks: WEDDING_SEED.map(([cat, title]) => ({ id: uid(), cat, title, due: '', person: 'both', done: false })),
+    weights: [], meals: [], activities: [], budget: [], savings: [], deleted: {}, members: {},
+    tasks: WEDDING_SEED.map(([cat, title]) => ({ id: uid(), cat, title, due: '', person: 'both', done: false, seed: true })),
   };
 }
 let S;
@@ -54,7 +54,8 @@ try { S = JSON.parse(localStorage.getItem(KEY)) || defaultState(); } catch (e) {
 const D = defaultState();
 for (const k of Object.keys(D)) if (S[k] === undefined) S[k] = D[k];
 S.settings = Object.assign({}, D.settings, S.settings);
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+{ const seedTitles = new Set(WEDDING_SEED.map((x) => x[1])); for (const t of S.tasks) if (!t.u && !t.done && seedTitles.has(t.title)) t.seed = true; }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); if (window.KBSync) KBSync.schedule(); }
 
 /* ---------- utilitas ---------- */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -135,7 +136,7 @@ function viewHome() {
     <h1>Halo, ${esc(s.nameMe)} &amp; ${esc(s.namePartner)}</h1></div>
     <button class="avatars" data-act="settings" aria-label="Buka setelan"><span class="av me">${meIni}</span><span class="av partner">${paIni}</span></button>
   </div>
-  <span class="chip">Data tersimpan di HP ini · sync berdua segera hadir</span>
+  <button class="chip" id="sync-chip" data-act="sync">${esc(window.KBSync ? KBSync.statusText() : 'Data tersimpan di HP ini')}</button>
   <div class="card dark">
     <span class="sub">Menuju hari H</span>
     ${d == null ? `<span class="big">Tanggal belum diatur</span><button class="link" style="align-self:flex-start;color:#F2B33D;padding:0" data-act="settings">Atur tanggal nikah</button>`
@@ -297,7 +298,7 @@ const actions = (label = 'Simpan') => `<div class="actions"><button type="button
 const val = (it, k) => it ? esc(it[k] ?? '') : '';
 const rp = (v) => num(String(v ?? '').replace(/\./g, ''));
 function opts(src, sel) { const ents = Array.isArray(src) ? src.map((c) => [c, c]) : Object.entries(src); return ents.map(([k, l]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
-function upsert(col, it, data, extra = {}) { if (it) Object.assign(it, data); else S[col].push(Object.assign({ id: uid() }, extra, data)); }
+function upsert(col, it, data, extra = {}) { const u = Date.now(); if (it) Object.assign(it, data, { u }); else S[col].push(Object.assign({ id: uid() }, extra, data, { u })); }
 const EDIT_FORM = { weights: 'add-weight', meals: 'add-meal', tasks: 'add-task', budget: 'add-budget', savings: 'add-saving', activities: 'add-activity' };
 
 const FORMS = {
@@ -365,13 +366,15 @@ const FORMS = {
       <label>Tanggal nikah<input type="date" name="weddingDate" value="${esc(s.weddingDate)}"></label>
       ${inp('savingsTarget', 'Target tabungan nikah (Rp)', s.savingsTarget, 'numeric')}
       ${actions()}
-      <p class="note">Semua data disimpan cuma di HP ini (di browser). Kalau "Website Data" Safari dihapus, data ikut hilang, jadi rutin bikin cadangan.</p>
+      <div class="actions"><button type="button" class="btn ghost" id="pair">Sambungkan pasangan</button></div>
+      <p class="note">Data disimpan di HP ini (di browser), dan kalau sync aktif, juga di database Supabase kalian. Kalau "Website Data" Safari dihapus, data ikut hilang, jadi rutin bikin cadangan.</p>
       <div class="actions"><button type="button" class="btn ghost" id="exp">Cadangkan data</button><button type="button" class="btn ghost" id="imp">Pulihkan</button></div>
       <input type="file" id="impfile" accept="application/json" hidden>
       <div class="actions"><button type="button" class="btn danger" id="reset">Hapus semua data</button></div></form>`,
     (d) => {
-      Object.assign(s, { nameMe: d.nameMe.trim() || 'Aku', namePartner: d.namePartner.trim() || 'Pacar', heightMe: num(d.heightMe), heightPartner: num(d.heightPartner), targetMe: num(d.targetMe), targetPartner: num(d.targetPartner), calMe: num(d.calMe), calPartner: num(d.calPartner), weddingDate: d.weddingDate, savingsTarget: num(String(d.savingsTarget).replace(/\./g, '')) });
+      Object.assign(s, { nameMe: d.nameMe.trim() || 'Aku', namePartner: d.namePartner.trim() || 'Pacar', heightMe: num(d.heightMe), heightPartner: num(d.heightPartner), targetMe: num(d.targetMe), targetPartner: num(d.targetPartner), calMe: num(d.calMe), calPartner: num(d.calPartner), weddingDate: d.weddingDate, savingsTarget: num(String(d.savingsTarget).replace(/\./g, '')), u: Date.now() });
     });
+    $('#pair').onclick = () => KBSync.openSheet();
     $('#exp').onclick = async () => {
       const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
       const file = new File([blob], `kitaberdua-${isoDay()}.json`, { type: 'application/json' });
@@ -384,7 +387,7 @@ const FORMS = {
       try { const data = JSON.parse(await f.text()); if (!data.settings) throw new Error('format'); if (confirm('Ganti semua data di HP ini dengan isi cadangan?')) { S = Object.assign(defaultState(), data); save(); closeSheet(); render(); } }
       catch (err) { alert('File cadangan tidak valid.'); }
     };
-    $('#reset').onclick = () => { if (confirm('Yakin hapus semua data? Ini nggak bisa dibatalkan.')) { S = defaultState(); save(); closeSheet(); render(); } };
+    $('#reset').onclick = () => { if (confirm('Yakin hapus semua data di HP ini? Ini nggak bisa dibatalkan. Sync juga dimatikan.')) { if (window.KBSync) KBSync.signOut?.(); S = defaultState(); save(); closeSheet(); render(); } };
   },
 };
 
@@ -395,14 +398,15 @@ document.addEventListener('click', (e) => {
   const ds = t.dataset;
   if (ds.tab) { UI.tab = ds.tab; render(); window.scrollTo(0, 0); return; }
   if (ds.tabGo) { UI.tab = ds.tabGo; render(); window.scrollTo(0, 0); return; }
+  if (ds.act === 'sync') { KBSync.openSheet(); return; }
   if (ds.act && FORMS[ds.act]) { FORMS[ds.act](t); return; }
   if (ds.edit) { const [col, id] = ds.edit.split(':'); const it = S[col].find((x) => x.id === id); if (it) FORMS[EDIT_FORM[col]](null, it); return; }
   if (ds.berat) { UI.beratFilter = ds.berat; render(); return; }
   if (ds.nikah) { UI.nikahTab = ds.nikah; render(); return; }
   if (ds.day) { UI.day = ds.day; render(); return; }
   if (ds.actday) { UI.actDay = ds.actday; render(); return; }
-  if (ds.toggle) { const [col, id] = ds.toggle.split(':'); const it = S[col].find((x) => x.id === id); if (it) { if (col === 'budget') it.paid = !it.paid; else it.done = !it.done; save(); render(); } return; }
-  if (ds.del) { const [col, id] = ds.del.split(':'); if (confirm('Hapus item ini?')) { S[col] = S[col].filter((x) => x.id !== id); save(); render(); } return; }
+  if (ds.toggle) { const [col, id] = ds.toggle.split(':'); const it = S[col].find((x) => x.id === id); if (it) { if (col === 'budget') it.paid = !it.paid; else it.done = !it.done; it.u = Date.now(); save(); render(); } return; }
+  if (ds.del) { const [col, id] = ds.del.split(':'); if (confirm('Hapus item ini?')) { S[col] = S[col].filter((x) => x.id !== id); S.deleted = S.deleted || {}; S.deleted[id] = Date.now(); save(); render(); } return; }
 });
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 

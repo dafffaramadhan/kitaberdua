@@ -68,3 +68,4 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .btn.danger{background:#FBE4E4;color:#A12626}
 .note{font-size:12px;color:var(--muted);line-height:1.5}
 .item .grow[data-edit]{cursor:pointer}
+.chip{border:none;text-align:left} .chip.ok{background:var(--ok-bg);color:var(--ok)}
