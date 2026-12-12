@@ -8,4 +8,4 @@ Web app buat tracking berdua: target berat badan, pola makan, persiapan nikah (c
 3. Buka dari ikon "Kita Berdua", app tampil layar penuh dan tetap bisa dipakai tanpa internet.
 
 ## Data
-Semua data disimpan di perangkat (localStorage browser), nggak dikirim ke server mana pun. Pakai **Setelan → Cadangkan data** buat bikin cadangan.
+Semua data disimpan di perangkat (localStorage browser), nggak dikirim ke server mana pun. Tap catatan mana pun buat edit. Pakai **Setelan → Cadangkan data** buat bikin cadangan.

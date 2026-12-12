@@ -67,3 +67,4 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .btn.ghost{background:#E9E7F0;color:var(--ink)}
 .btn.danger{background:#FBE4E4;color:#A12626}
 .note{font-size:12px;color:var(--muted);line-height:1.5}
+.item .grow[data-edit]{cursor:pointer}

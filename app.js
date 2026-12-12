@@ -209,7 +209,7 @@ function viewBerat() {
   <div class="card">${weightChart()}</div>
   <div class="grid2">${stat('me')}${stat('partner')}</div>
   <div class="list"><div class="sect">Catatan</div>
-  ${list.length ? list.map((w) => `<div class="item"><div class="grow"><span class="t">${fmtNum(w.kg)} kg</span><span class="small ${w.person === 'me' ? 'me' : 'partner'}" style="font-weight:600">${esc(name(w.person))} · ${esc(fmtDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></div><button class="del" data-del="weights:${w.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada catatan. Tap + buat mulai.</div>'}
+  ${list.length ? list.map((w) => `<div class="item"><div class="grow" data-edit="weights:${w.id}"><span class="t">${fmtNum(w.kg)} kg</span><span class="small ${w.person === 'me' ? 'me' : 'partner'}" style="font-weight:600">${esc(name(w.person))} · ${esc(fmtDate(w.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></div><button class="del" data-del="weights:${w.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada catatan. Tap + buat mulai.</div>'}
   </div>`;
 }
 
@@ -228,7 +228,7 @@ function viewMakan() {
   for (const [k, l] of Object.entries(MEAL_TYPES)) {
     const ms = meals.filter((m) => m.type === k);
     body += `<div class="sect">${l}</div>`;
-    body += ms.length ? ms.map((m) => `<div class="item"><div class="grow"><span class="t">${esc(m.title)}</span><span class="small ${m.person}" style="font-weight:600">${esc(name(m.person))}${num(m.kcal) ? ' · ' + fmtNum(m.kcal, 0) + ' kkal' + (m.person === 'both' ? '/orang' : '') : ''}</span></div><span class="pill ${m.quality}">${QUALITY[m.quality] || ''}</span><button class="del" data-del="meals:${m.id}" aria-label="Hapus">×</button></div>`).join('')
+    body += ms.length ? ms.map((m) => `<div class="item"><div class="grow" data-edit="meals:${m.id}"><span class="t">${esc(m.title)}</span><span class="small ${m.person}" style="font-weight:600">${esc(name(m.person))}${num(m.kcal) ? ' · ' + fmtNum(m.kcal, 0) + ' kkal' + (m.person === 'both' ? '/orang' : '') : ''}</span></div><span class="pill ${m.quality}">${QUALITY[m.quality] || ''}</span><button class="del" data-del="meals:${m.id}" aria-label="Hapus">×</button></div>`).join('')
       : `<div class="item"><span class="grow sub">Belum dicatat</span><button class="link" data-act="add-meal" data-type="${k}">+ Tambah</button></div>`;
   }
   return `${header('Pola makan', 'add-meal', 'Catat makanan')}
@@ -246,16 +246,16 @@ function viewNikah() {
     for (const cat of TASK_CATS) {
       const ts = S.tasks.filter((t) => t.cat === cat); if (!ts.length) continue;
       content += `<div class="sect row"><span>${esc(cat)}</span><span>${ts.filter((t) => t.done).length}/${ts.length}</span></div>`;
-      content += ts.map((t) => `<div class="item ${t.done ? 'done' : ''}"><button class="check ${t.done ? 'on' : ''}" data-toggle="tasks:${t.id}" aria-label="Tandai selesai">${t.done ? checkSvg : ''}</button><div class="grow"><span class="t">${esc(t.title)}</span>${(t.due || t.person !== 'both') && !t.done ? `<span class="small ${t.person}" style="font-weight:600">${t.due ? 'Tenggat ' + esc(fmtDate(t.due, { day: 'numeric', month: 'short' })) + ' · ' : ''}${esc(name(t.person))}</span>` : ''}</div><button class="del" data-del="tasks:${t.id}" aria-label="Hapus">×</button></div>`).join('');
+      content += ts.map((t) => `<div class="item ${t.done ? 'done' : ''}"><button class="check ${t.done ? 'on' : ''}" data-toggle="tasks:${t.id}" aria-label="Tandai selesai">${t.done ? checkSvg : ''}</button><div class="grow" data-edit="tasks:${t.id}"><span class="t">${esc(t.title)}</span>${(t.due || t.person !== 'both') && !t.done ? `<span class="small ${t.person}" style="font-weight:600">${t.due ? 'Tenggat ' + esc(fmtDate(t.due, { day: 'numeric', month: 'short' })) + ' · ' : ''}${esc(name(t.person))}</span>` : ''}</div><button class="del" data-del="tasks:${t.id}" aria-label="Hapus">×</button></div>`).join('');
     }
     if (!S.tasks.length) content = '<div class="empty">Checklist kosong. Tap + buat nambah.</div>';
   } else if (tab === 'budget') {
     const est = S.budget.reduce((a, b) => a + num(b.est), 0), act = S.budget.reduce((a, b) => a + num(b.actual), 0);
-    content = `<div class="sect">Total: rencana ${fmtRpShort(est)} · terpakai ${fmtRpShort(act)}</div>` + (S.budget.length ? S.budget.map((b) => `<div class="item ${b.paid ? 'done' : ''}"><button class="check ${b.paid ? 'on' : ''}" data-toggle="budget:${b.id}" aria-label="Tandai lunas">${b.paid ? checkSvg : ''}</button><div class="grow"><span class="t">${esc(b.name)}</span><span class="small sub">Rencana ${fmtRp(b.est)}${num(b.actual) ? ' · Real ' + fmtRp(b.actual) : ''}${b.paid ? ' · Lunas' : ''}</span></div><button class="del" data-del="budget:${b.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada pos budget. Tap + buat nambah.</div>');
+    content = `<div class="sect">Total: rencana ${fmtRpShort(est)} · terpakai ${fmtRpShort(act)}</div>` + (S.budget.length ? S.budget.map((b) => `<div class="item ${b.paid ? 'done' : ''}"><button class="check ${b.paid ? 'on' : ''}" data-toggle="budget:${b.id}" aria-label="Tandai lunas">${b.paid ? checkSvg : ''}</button><div class="grow" data-edit="budget:${b.id}"><span class="t">${esc(b.name)}</span><span class="small sub">Rencana ${fmtRp(b.est)}${num(b.actual) ? ' · Real ' + fmtRp(b.actual) : ''}${b.paid ? ' · Lunas' : ''}</span></div><button class="del" data-del="budget:${b.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada pos budget. Tap + buat nambah.</div>');
   } else {
     const tot = savingsTotal(), tg = num(s.savingsTarget);
     content = `<div class="sect">Terkumpul ${fmtRp(tot)}${tg ? ' dari ' + fmtRp(tg) : ''}</div>${tg ? `<div class="bar" style="margin:6px 0 8px"><i style="width:${pct(tot, tg)}%;background:var(--gold)"></i></div>` : ''}` +
-      (S.savings.length ? S.savings.slice().sort((a, b) => b.date.localeCompare(a.date)).map((x) => `<div class="item"><div class="grow"><span class="t">${num(x.amount) < 0 ? '−' : '+'}${fmtRp(Math.abs(num(x.amount)))}</span><span class="small ${x.person}" style="font-weight:600">${esc(name(x.person))} · ${esc(fmtDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }))}${x.note ? ' · ' + esc(x.note) : ''}</span></div><button class="del" data-del="savings:${x.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada setoran. Tap + buat nambah.</div>');
+      (S.savings.length ? S.savings.slice().sort((a, b) => b.date.localeCompare(a.date)).map((x) => `<div class="item"><div class="grow" data-edit="savings:${x.id}"><span class="t">${num(x.amount) < 0 ? '−' : '+'}${fmtRp(Math.abs(num(x.amount)))}</span><span class="small ${x.person}" style="font-weight:600">${esc(name(x.person))} · ${esc(fmtDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' }))}${x.note ? ' · ' + esc(x.note) : ''}</span></div><button class="del" data-del="savings:${x.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada setoran. Tap + buat nambah.</div>');
   }
   const addAct = { checklist: 'add-task', budget: 'add-budget', tabungan: 'add-saving' }[tab];
   return `${header('Persiapan nikah', addAct, 'Tambah')}
@@ -280,7 +280,7 @@ function viewAktivitas() {
     <div class="card" style="padding:12px;gap:2px"><span class="small sub">Total aktif</span><b style="font-size:18px">${fmtNum(total, 0)} mnt</b></div>
     <div class="card" style="padding:12px;gap:2px"><span class="small sub">Streak</span><b style="font-size:18px">${streak} hari</b></div>
   </div>
-  <div class="list">${acts.length ? acts.map((a) => `<div class="item ${a.done ? 'done' : ''}"><span class="small sub" style="width:40px;flex-shrink:0">${esc(a.time || '')}</span><button class="check ${a.done ? 'on' : ''}" data-toggle="activities:${a.id}" aria-label="Tandai selesai">${a.done ? checkSvg : ''}</button><div class="grow"><span class="t">${esc(a.title)}</span><span class="small ${a.person}" style="font-weight:600">${esc(name(a.person))} · ${esc(a.cat)}${num(a.minutes) ? ' · ' + fmtNum(a.minutes, 0) + ' mnt' : ''}</span></div><button class="del" data-del="activities:${a.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada aktivitas di hari ini.</div>'}</div>`;
+  <div class="list">${acts.length ? acts.map((a) => `<div class="item ${a.done ? 'done' : ''}"><span class="small sub" style="width:40px;flex-shrink:0">${esc(a.time || '')}</span><button class="check ${a.done ? 'on' : ''}" data-toggle="activities:${a.id}" aria-label="Tandai selesai">${a.done ? checkSvg : ''}</button><div class="grow" data-edit="activities:${a.id}"><span class="t">${esc(a.title)}</span><span class="small ${a.person}" style="font-weight:600">${esc(name(a.person))} · ${esc(a.cat)}${num(a.minutes) ? ' · ' + fmtNum(a.minutes, 0) + ' mnt' : ''}</span></div><button class="del" data-del="activities:${a.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada aktivitas di hari ini.</div>'}</div>`;
 }
 
 /* ---------- sheet (form) ---------- */
@@ -294,56 +294,65 @@ function openSheet(html, onSubmit) {
 function closeSheet() { $('#sheet').hidden = true; $('#sheet-backdrop').hidden = true; $('#sheet').innerHTML = ''; }
 const actions = (label = 'Simpan') => `<div class="actions"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn">${label}</button></div>`;
 
+const val = (it, k) => it ? esc(it[k] ?? '') : '';
+const rp = (v) => num(String(v ?? '').replace(/\./g, ''));
+function opts(src, sel) { const ents = Array.isArray(src) ? src.map((c) => [c, c]) : Object.entries(src); return ents.map(([k, l]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
+function upsert(col, it, data, extra = {}) { if (it) Object.assign(it, data); else S[col].push(Object.assign({ id: uid() }, extra, data)); }
+const EDIT_FORM = { weights: 'add-weight', meals: 'add-meal', tasks: 'add-task', budget: 'add-budget', savings: 'add-saving', activities: 'add-activity' };
+
 const FORMS = {
-  'add-weight'() {
-    openSheet(`<form class="f"><h2>Catat berat</h2>
-      <label>Siapa<select name="person">${personOptions(UI.beratFilter === 'partner' ? 'partner' : 'me')}</select></label>
-      <label>Berat (kg)<input name="kg" inputmode="decimal" required placeholder="cth. 72,5"></label>
-      <label>Tanggal<input type="date" name="date" value="${isoDay()}" required></label>${actions()}</form>`,
-    (d) => { const kg = num(d.kg); if (!kg) return false; S.weights.push({ id: uid(), person: d.person, kg, date: d.date }); });
+  'add-weight'(btn, it) {
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Catat'} berat</h2>
+      <label>Siapa<select name="person">${personOptions(it ? it.person : UI.beratFilter === 'partner' ? 'partner' : 'me')}</select></label>
+      <label>Berat (kg)<input name="kg" inputmode="decimal" required placeholder="cth. 72,5" value="${it ? esc(String(it.kg).replace('.', ',')) : ''}"></label>
+      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : isoDay()}" required></label>${actions()}</form>`,
+    (d) => { const kg = num(d.kg); if (!kg) return false; upsert('weights', it, { person: d.person, kg, date: d.date }); });
   },
-  'add-meal'(btn) {
-    const type = btn?.dataset.type || (() => { const h = new Date().getHours(); return h < 10 ? 'sarapan' : h < 15 ? 'siang' : h < 21 ? 'malam' : 'camilan'; })();
-    openSheet(`<form class="f"><h2>Catat makanan</h2>
-      <label>Makan apa<input name="title" required placeholder="cth. Nasi merah + ayam bakar"></label>
-      <label>Siapa<select name="person">${personOptions('me', true)}</select></label>
-      <label>Waktu makan<select name="type">${Object.entries(MEAL_TYPES).map(([k, l]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label>Kalori (kkal, opsional)<input name="kcal" inputmode="numeric" placeholder="cth. 450"></label>
-      <label>Kategori<select name="quality">${Object.entries(QUALITY).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>${actions()}</form>`,
-    (d) => { S.meals.push({ id: uid(), date: UI.day, title: d.title.trim(), person: d.person, type: d.type, kcal: num(d.kcal), quality: d.quality }); });
+  'add-meal'(btn, it) {
+    const type = it?.type || btn?.dataset.type || (() => { const h = new Date().getHours(); return h < 10 ? 'sarapan' : h < 15 ? 'siang' : h < 21 ? 'malam' : 'camilan'; })();
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Catat'} makanan</h2>
+      <label>Makan apa<input name="title" required placeholder="cth. Nasi merah + ayam bakar" value="${val(it, 'title')}"></label>
+      <label>Siapa<select name="person">${personOptions(it ? it.person : 'me', true)}</select></label>
+      <label>Waktu makan<select name="type">${opts(MEAL_TYPES, type)}</select></label>
+      <label>Kalori (kkal, opsional)<input name="kcal" inputmode="numeric" placeholder="cth. 450" value="${it && num(it.kcal) ? esc(it.kcal) : ''}"></label>
+      <label>Kategori<select name="quality">${opts(QUALITY, it?.quality)}</select></label>
+      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : UI.day}" required></label>${actions()}</form>`,
+    (d) => { upsert('meals', it, { date: d.date, title: d.title.trim(), person: d.person, type: d.type, kcal: num(d.kcal), quality: d.quality }); });
   },
-  'add-task'() {
-    openSheet(`<form class="f"><h2>Tambah tugas nikah</h2>
-      <label>Tugas<input name="title" required placeholder="cth. Fitting baju akad"></label>
-      <label>Kategori<select name="cat">${TASK_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label>
-      <label>Penanggung jawab<select name="person">${personOptions('both', true)}</select></label>
-      <label>Tenggat (opsional)<input type="date" name="due"></label>${actions()}</form>`,
-    (d) => { S.tasks.push({ id: uid(), title: d.title.trim(), cat: d.cat, person: d.person, due: d.due, done: false }); });
+  'add-task'(btn, it) {
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Tambah'} tugas nikah</h2>
+      <label>Tugas<input name="title" required placeholder="cth. Fitting baju akad" value="${val(it, 'title')}"></label>
+      <label>Kategori<select name="cat">${opts(TASK_CATS, it?.cat)}</select></label>
+      <label>Penanggung jawab<select name="person">${personOptions(it ? it.person : 'both', true)}</select></label>
+      <label>Tenggat (opsional)<input type="date" name="due" value="${val(it, 'due')}"></label>${actions()}</form>`,
+    (d) => { upsert('tasks', it, { title: d.title.trim(), cat: d.cat, person: d.person, due: d.due }, { done: false }); });
   },
-  'add-budget'() {
-    openSheet(`<form class="f"><h2>Tambah pos budget</h2>
-      <label>Nama pos<input name="name" required placeholder="cth. Katering 300 pax"></label>
-      <label>Rencana biaya (Rp)<input name="est" inputmode="numeric" placeholder="cth. 30000000"></label>
-      <label>Biaya real (Rp, opsional)<input name="actual" inputmode="numeric"></label>${actions()}</form>`,
-    (d) => { S.budget.push({ id: uid(), name: d.name.trim(), est: num(String(d.est).replace(/\./g, '')), actual: num(String(d.actual).replace(/\./g, '')), paid: false }); });
+  'add-budget'(btn, it) {
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Tambah'} pos budget</h2>
+      <label>Nama pos<input name="name" required placeholder="cth. Katering 300 pax" value="${val(it, 'name')}"></label>
+      <label>Rencana biaya (Rp)<input name="est" inputmode="numeric" placeholder="cth. 30000000" value="${it && num(it.est) ? esc(it.est) : ''}"></label>
+      <label>Biaya real (Rp, opsional)<input name="actual" inputmode="numeric" value="${it && num(it.actual) ? esc(it.actual) : ''}"></label>${actions()}</form>`,
+    (d) => { upsert('budget', it, { name: d.name.trim(), est: rp(d.est), actual: rp(d.actual) }, { paid: false }); });
   },
-  'add-saving'() {
-    openSheet(`<form class="f"><h2>Catat tabungan</h2>
-      <label>Jumlah (Rp)<input name="amount" inputmode="numeric" required placeholder="cth. 1500000"></label>
-      <label>Jenis<select name="kind"><option value="in">Setor</option><option value="out">Ambil</option></select></label>
-      <label>Dari siapa<select name="person">${personOptions('both', true)}</select></label>
-      <label>Catatan (opsional)<input name="note"></label>
-      <label>Tanggal<input type="date" name="date" value="${isoDay()}" required></label>${actions()}</form>`,
-    (d) => { const a = num(String(d.amount).replace(/\./g, '')); if (!a) return false; S.savings.push({ id: uid(), amount: d.kind === 'out' ? -a : a, person: d.person, note: d.note.trim(), date: d.date }); });
+  'add-saving'(btn, it) {
+    const out = it && num(it.amount) < 0;
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Catat'} tabungan</h2>
+      <label>Jumlah (Rp)<input name="amount" inputmode="numeric" required placeholder="cth. 1500000" value="${it ? esc(Math.abs(num(it.amount))) : ''}"></label>
+      <label>Jenis<select name="kind"><option value="in">Setor</option><option value="out" ${out ? 'selected' : ''}>Ambil</option></select></label>
+      <label>Dari siapa<select name="person">${personOptions(it ? it.person : 'both', true)}</select></label>
+      <label>Catatan (opsional)<input name="note" value="${val(it, 'note')}"></label>
+      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : isoDay()}" required></label>${actions()}</form>`,
+    (d) => { const a = rp(d.amount); if (!a) return false; upsert('savings', it, { amount: d.kind === 'out' ? -a : a, person: d.person, note: d.note.trim(), date: d.date }); });
   },
-  'add-activity'() {
-    openSheet(`<form class="f"><h2>Tambah aktivitas</h2>
-      <label>Aktivitas<input name="title" required placeholder="cth. Jogging bareng di taman"></label>
-      <label>Siapa<select name="person">${personOptions('me', true)}</select></label>
-      <label>Kategori<select name="cat">${ACT_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label>
-      <label>Jam (opsional)<input type="time" name="time"></label>
-      <label>Durasi (menit, opsional)<input name="minutes" inputmode="numeric" placeholder="cth. 30"></label>${actions()}</form>`,
-    (d) => { S.activities.push({ id: uid(), date: UI.actDay, title: d.title.trim(), person: d.person, cat: d.cat, time: d.time, minutes: num(d.minutes), done: false }); });
+  'add-activity'(btn, it) {
+    openSheet(`<form class="f"><h2>${it ? 'Edit' : 'Tambah'} aktivitas</h2>
+      <label>Aktivitas<input name="title" required placeholder="cth. Jogging bareng di taman" value="${val(it, 'title')}"></label>
+      <label>Siapa<select name="person">${personOptions(it ? it.person : 'me', true)}</select></label>
+      <label>Kategori<select name="cat">${opts(ACT_CATS, it?.cat)}</select></label>
+      <label>Jam (opsional)<input type="time" name="time" value="${val(it, 'time')}"></label>
+      <label>Durasi (menit, opsional)<input name="minutes" inputmode="numeric" placeholder="cth. 30" value="${it && num(it.minutes) ? esc(it.minutes) : ''}"></label>
+      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : UI.actDay}" required></label>${actions()}</form>`,
+    (d) => { upsert('activities', it, { date: d.date, title: d.title.trim(), person: d.person, cat: d.cat, time: d.time, minutes: num(d.minutes) }, { done: false }); });
   },
   'settings'() {
     const s = S.settings;
@@ -381,12 +390,13 @@ const FORMS = {
 
 /* ---------- event ---------- */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('button, [data-tab-go]'); if (!t) return;
+  const t = e.target.closest('button, [data-tab-go], [data-edit]'); if (!t) return;
   if (t.closest('#sheet')) return;
   const ds = t.dataset;
   if (ds.tab) { UI.tab = ds.tab; render(); window.scrollTo(0, 0); return; }
   if (ds.tabGo) { UI.tab = ds.tabGo; render(); window.scrollTo(0, 0); return; }
   if (ds.act && FORMS[ds.act]) { FORMS[ds.act](t); return; }
+  if (ds.edit) { const [col, id] = ds.edit.split(':'); const it = S[col].find((x) => x.id === id); if (it) FORMS[EDIT_FORM[col]](null, it); return; }
   if (ds.berat) { UI.beratFilter = ds.berat; render(); return; }
   if (ds.nikah) { UI.nikahTab = ds.nikah; render(); return; }
   if (ds.day) { UI.day = ds.day; render(); return; }
