@@ -69,3 +69,24 @@ form.f{display:flex;flex-direction:column;gap:12px}
 .note{font-size:12px;color:var(--muted);line-height:1.5}
 .item .grow[data-edit]{cursor:pointer}
 .chip{border:none;text-align:left} .chip.ok{background:var(--ok-bg);color:var(--ok)}
+/* jadwal per jam */
+#cal{background:#fff;border-radius:20px;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 312px);min-height:320px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#cal .grid{position:relative}
+#cal .slot{position:absolute;left:0;right:0;border:none;border-top:1px solid var(--line);background:none;padding:0;border-radius:0}
+#cal .slot:first-child{border-top-color:transparent}
+#cal .slot span{position:absolute;left:12px;top:5px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#cal .slot:active{background:var(--bg)}
+#cal .evs{position:absolute;top:1px;bottom:0;left:56px;right:8px;pointer-events:none}
+#cal .ev{position:absolute;display:flex;gap:6px;border-radius:10px;padding:5px 6px;overflow:hidden;pointer-events:auto}
+#cal .ev.me{background:var(--me-soft)} #cal .ev.partner{background:var(--pa-soft)} #cal .ev.both{background:#EFE8FA}
+#cal .ev.me{color:#23479F} #cal .ev.partner{color:#9C2A4A} #cal .ev.both{color:#4B2A87}
+#cal .ev .check{width:20px;height:20px;border-color:currentColor;position:relative}
+#cal .ev .check::after{content:'';position:absolute;inset:-8px}
+#cal .ev .body{flex:1;min-width:0;align-self:stretch;border:none;background:none;padding:0;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;gap:1px}
+#cal .ev .t{font-size:14px;font-weight:700;line-height:20px} #cal .ev .m{font-size:12px;line-height:16px}
+#cal .ev .t,#cal .ev .m{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cal .ev.short{padding-top:4px} #cal .ev.short .body{flex-direction:row;gap:6px;align-items:baseline} #cal .ev.short .t{flex:0 1 auto} #cal .ev.short .m{flex:1 1 0;min-width:0}
+#cal .ev.done .t{text-decoration:line-through;font-weight:500}
+#cal .now{position:absolute;left:52px;right:0;height:2px;background:#D93025;pointer-events:none}
+#cal .now::before{content:'';position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#D93025}
+.untimed{max-height:150px;overflow-y:auto;flex-shrink:0}

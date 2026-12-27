@@ -79,7 +79,7 @@ function personOptions(sel, withBoth) {
 }
 
 /* ---------- state UI ---------- */
-const UI = { tab: 'home', beratFilter: 'all', day: isoDay(), actDay: isoDay(), nikahTab: 'checklist' };
+const UI = { tab: 'home', beratFilter: 'all', day: isoDay(), actDay: isoDay(), actView: 'jadwal', nikahTab: 'checklist' };
 
 /* ---------- data turunan ---------- */
 function weightsOf(p) { return S.weights.filter((w) => w.person === p).sort((a, b) => a.date.localeCompare(b.date)); }
@@ -106,7 +106,9 @@ function savingsTotal() { return S.savings.reduce((s, x) => s + num(x.amount), 0
 function render() {
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === UI.tab));
   const v = $('#view');
+  const oldCal = $('#cal'); const keep = oldCal && oldCal.dataset.date === UI.actDay ? oldCal.scrollTop : null;
   v.innerHTML = ({ home: viewHome, berat: viewBerat, makan: viewMakan, nikah: viewNikah, aktivitas: viewAktivitas }[UI.tab])();
+  const cal = $('#cal'); if (cal) cal.scrollTop = keep ?? calStart(UI.actDay);
 }
 
 function header(title, addAction, addLabel) {
@@ -266,6 +268,44 @@ function viewNikah() {
   <div class="list">${content}</div>`;
 }
 
+/* ---------- jadwal per jam ---------- */
+const HOUR_H = 60; // tinggi 1 jam (px), jadi 1 menit = 1px
+const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return null; const v = m[1] * 60 + +m[2]; return v < 1440 ? v : null; };
+const toJam = (v) => `${pad(Math.floor(v / 60) % 24)}.${pad(v % 60)}`;
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const whoCls = (p) => (p === 'me' || p === 'partner' ? p : 'both');
+function calStart(day) { // posisi scroll awal: jam sekarang, atau aktivitas pertama di hari lain
+  const first = S.activities.filter((a) => a.date === day).map((a) => toMin(a.time)).filter((v) => v != null).sort((a, b) => a - b)[0];
+  const at = day === isoDay() ? nowMin() : first ?? 420;
+  return Math.max(0, (at - 60) / 60 * HOUR_H);
+}
+function layoutDay(acts) { // yang jamnya bentrok dibagi jadi kolom sebelahan
+  const evs = acts.map((a) => { const start = toMin(a.time), dur = num(a.minutes); const top = Math.min(start, 1410); return { a, start, dur, top, end: Math.min(1440, top + Math.max(30, dur || 60)) }; })
+    .sort((x, y) => x.top - y.top || y.end - x.end);
+  let group = [], cols = [], groupEnd = -1;
+  const flush = () => { group.forEach((e) => { e.cols = cols.length; }); group = []; cols = []; };
+  for (const e of evs) {
+    if (e.top >= groupEnd) { flush(); groupEnd = -1; }
+    let c = cols.findIndex((end) => end <= e.top); if (c < 0) c = cols.length;
+    cols[c] = e.end; e.col = c; group.push(e); groupEnd = Math.max(groupEnd, e.end);
+  }
+  flush();
+  return evs;
+}
+function viewJadwal(day, acts) {
+  const check = (a) => `<button class="check ${a.done ? 'on' : ''}" data-toggle="activities:${a.id}" aria-label="Tandai selesai: ${esc(a.title)}" aria-pressed="${!!a.done}">${a.done ? checkSvg : ''}</button>`;
+  const untimed = acts.filter((a) => toMin(a.time) == null);
+  const hours = Array.from({ length: 24 }, (_, h) => `<button class="slot" style="top:${h * HOUR_H}px;height:${HOUR_H}px" data-act="add-activity" data-time="${pad(h)}:00" aria-label="Tambah aktivitas jam ${pad(h)}.00"><span>${pad(h)}.00</span></button>`).join('');
+  const evs = layoutDay(acts.filter((a) => toMin(a.time) != null)).map((e) => {
+    const { a } = e, h = (e.end - e.top) / 60 * HOUR_H;
+    const jam = toJam(e.start) + (e.dur ? '–' + toJam(e.start + e.dur) : '');
+    return `<div class="ev ${whoCls(a.person)} ${a.done ? 'done' : ''} ${h < 45 ? 'short' : ''}" style="top:${e.top / 60 * HOUR_H}px;height:${h - 2}px;left:${e.col / e.cols * 100}%;width:calc(${100 / e.cols}% - 3px)">${check(a)}<button class="body" data-edit="activities:${a.id}"><span class="t">${esc(a.title)}</span><span class="m">${jam} · ${esc(name(a.person))}</span></button></div>`;
+  }).join('');
+  return `${untimed.length ? `<div class="list untimed"><div class="sect">Tanpa jam</div>${untimed.map((a) => `<div class="item ${a.done ? 'done' : ''}">${check(a)}<div class="grow" data-edit="activities:${a.id}"><span class="t">${esc(a.title)}</span><span class="small ${whoCls(a.person)}" style="font-weight:600">${esc(name(a.person))} · ${esc(a.cat)}</span></div></div>`).join('')}</div>` : ''}
+  <div id="cal" data-date="${day}"><div class="grid" style="height:${24 * HOUR_H}px">${hours}<div class="evs">${evs}</div>${day === isoDay() ? `<div class="now" style="top:${nowMin() / 60 * HOUR_H}px"></div>` : ''}</div></div>`;
+}
+setInterval(() => { const n = $('#cal .now'); if (n) n.style.top = nowMin() / 60 * HOUR_H + 'px'; }, 30000);
+
 function viewAktivitas() {
   const day = UI.actDay;
   const acts = S.activities.filter((a) => a.date === day).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
@@ -275,13 +315,15 @@ function viewAktivitas() {
   let streak = 0; const dd = new Date();
   while (S.activities.some((a) => a.date === isoDay(dd) && a.done)) { streak++; dd.setDate(dd.getDate() - 1); }
   return `${header('Aktivitas harian', 'add-activity', 'Tambah aktivitas')}
+  <div class="row" style="margin-top:-8px;min-height:27px"><span class="sub">${esc(fmtDate(day))}</span>${day !== isoDay() ? `<button class="link" data-actday="${isoDay()}">Hari ini</button>` : ''}</div>
   ${dayStrip(day, 'actday')}
-  <div class="grid3">
+  <div class="seg">${[['jadwal', 'Jadwal'], ['daftar', 'Daftar']].map(([k, l]) => `<button class="${UI.actView === k ? 'on' : ''}" data-actview="${k}">${l}</button>`).join('')}</div>
+  ${UI.actView === 'jadwal' ? viewJadwal(day, acts) : `<div class="grid3">
     <div class="card" style="padding:12px;gap:2px"><span class="small sub">Olahraga</span><b style="font-size:18px">${fmtNum(sport, 0)} mnt</b></div>
     <div class="card" style="padding:12px;gap:2px"><span class="small sub">Total aktif</span><b style="font-size:18px">${fmtNum(total, 0)} mnt</b></div>
     <div class="card" style="padding:12px;gap:2px"><span class="small sub">Streak</span><b style="font-size:18px">${streak} hari</b></div>
   </div>
-  <div class="list">${acts.length ? acts.map((a) => `<div class="item ${a.done ? 'done' : ''}"><span class="small sub" style="width:40px;flex-shrink:0">${esc(a.time || '')}</span><button class="check ${a.done ? 'on' : ''}" data-toggle="activities:${a.id}" aria-label="Tandai selesai">${a.done ? checkSvg : ''}</button><div class="grow" data-edit="activities:${a.id}"><span class="t">${esc(a.title)}</span><span class="small ${a.person}" style="font-weight:600">${esc(name(a.person))} · ${esc(a.cat)}${num(a.minutes) ? ' · ' + fmtNum(a.minutes, 0) + ' mnt' : ''}</span></div><button class="del" data-del="activities:${a.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada aktivitas di hari ini.</div>'}</div>`;
+  <div class="list">${acts.length ? acts.map((a) => `<div class="item ${a.done ? 'done' : ''}"><span class="small sub" style="width:40px;flex-shrink:0">${esc(a.time || '')}</span><button class="check ${a.done ? 'on' : ''}" data-toggle="activities:${a.id}" aria-label="Tandai selesai">${a.done ? checkSvg : ''}</button><div class="grow" data-edit="activities:${a.id}"><span class="t">${esc(a.title)}</span><span class="small ${a.person}" style="font-weight:600">${esc(name(a.person))} · ${esc(a.cat)}${num(a.minutes) ? ' · ' + fmtNum(a.minutes, 0) + ' mnt' : ''}</span></div><button class="del" data-del="activities:${a.id}" aria-label="Hapus">×</button></div>`).join('') : '<div class="empty">Belum ada aktivitas di hari ini.</div>'}</div>`}`;
 }
 
 /* ---------- sheet (form) ---------- */
@@ -300,6 +342,11 @@ const rp = (v) => num(String(v ?? '').replace(/\./g, ''));
 function opts(src, sel) { const ents = Array.isArray(src) ? src.map((c) => [c, c]) : Object.entries(src); return ents.map(([k, l]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(l)}</option>`).join(''); }
 function upsert(col, it, data, extra = {}) { const u = Date.now(); if (it) Object.assign(it, data, { u }); else S[col].push(Object.assign({ id: uid() }, extra, data, { u })); }
 const EDIT_FORM = { weights: 'add-weight', meals: 'add-meal', tasks: 'add-task', budget: 'add-budget', savings: 'add-saving', activities: 'add-activity' };
+
+function removeItem(col, id) {
+  if (!confirm('Hapus item ini?')) return false;
+  S[col] = S[col].filter((x) => x.id !== id); S.deleted = S.deleted || {}; S.deleted[id] = Date.now(); save(); render(); return true;
+}
 
 const FORMS = {
   'add-weight'(btn, it) {
@@ -350,10 +397,11 @@ const FORMS = {
       <label>Aktivitas<input name="title" required placeholder="cth. Jogging bareng di taman" value="${val(it, 'title')}"></label>
       <label>Siapa<select name="person">${personOptions(it ? it.person : 'me', true)}</select></label>
       <label>Kategori<select name="cat">${opts(ACT_CATS, it?.cat)}</select></label>
-      <label>Jam (opsional)<input type="time" name="time" value="${val(it, 'time')}"></label>
+      <label>Jam (opsional)<input type="time" name="time" value="${it ? val(it, 'time') : esc(btn?.dataset.time || '')}"></label>
       <label>Durasi (menit, opsional)<input name="minutes" inputmode="numeric" placeholder="cth. 30" value="${it && num(it.minutes) ? esc(it.minutes) : ''}"></label>
-      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : UI.actDay}" required></label>${actions()}</form>`,
+      <label>Tanggal<input type="date" name="date" value="${it ? esc(it.date) : UI.actDay}" required></label>${actions()}${it ? '<div class="actions"><button type="button" class="btn danger" id="del-act">Hapus aktivitas</button></div>' : ''}</form>`,
     (d) => { upsert('activities', it, { date: d.date, title: d.title.trim(), person: d.person, cat: d.cat, time: d.time, minutes: num(d.minutes) }, { done: false }); });
+    if (it) $('#del-act').onclick = () => { if (removeItem('activities', it.id)) closeSheet(); };
   },
   'settings'() {
     const s = S.settings;
@@ -404,9 +452,10 @@ document.addEventListener('click', (e) => {
   if (ds.berat) { UI.beratFilter = ds.berat; render(); return; }
   if (ds.nikah) { UI.nikahTab = ds.nikah; render(); return; }
   if (ds.day) { UI.day = ds.day; render(); return; }
+  if (ds.actview) { UI.actView = ds.actview; render(); return; }
   if (ds.actday) { UI.actDay = ds.actday; render(); return; }
   if (ds.toggle) { const [col, id] = ds.toggle.split(':'); const it = S[col].find((x) => x.id === id); if (it) { if (col === 'budget') it.paid = !it.paid; else it.done = !it.done; it.u = Date.now(); save(); render(); } return; }
-  if (ds.del) { const [col, id] = ds.del.split(':'); if (confirm('Hapus item ini?')) { S[col] = S[col].filter((x) => x.id !== id); S.deleted = S.deleted || {}; S.deleted[id] = Date.now(); save(); render(); } return; }
+  if (ds.del) { const [col, id] = ds.del.split(':'); removeItem(col, id); return; }
 });
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 
